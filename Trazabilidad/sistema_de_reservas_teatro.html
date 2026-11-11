@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TeatroTicket - Sistema de Reservas</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a; /* Slate 900 */
+            color: #f8fafc; /* Slate 50 */
+        }
+        
+        /* Transiciones suaves entre vistas */
+        .view-section {
+            display: none;
+            animation: fadeIn 0.4s ease-in-out;
+        }
+        .view-section.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Estilos del Mapa de Asientos */
+        .seat {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px 8px 4px 4px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            font-weight: bold;
+        }
+        .seat.available {
+            background-color: #334155; /* Slate 700 */
+            border: 2px solid #475569;
+        }
+        .seat.available:hover {
+            background-color: #64748b;
+            transform: scale(1.1);
+        }
+        .seat.selected {
+            background-color: #f59e0b; /* Amber 500 */
+            border: 2px solid #d97706;
+            color: #fff;
+            transform: scale(1.1);
+            box-shadow: 0 0 10px rgba(245, 158, 11, 0.5);
+        }
+        .seat.occupied {
+            background-color: #1e293b; /* Slate 800 */
+            border: 2px solid #0f172a;
+            color: #475569;
+            cursor: not-allowed;
+        }
+        
+        .stage-curve {
+            height: 40px;
+            background: linear-gradient(to bottom, #f59e0b, #b45309);
+            border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+            box-shadow: 0 10px 20px rgba(245, 158, 11, 0.2);
+        }
+
+        /* Scrollbar personalizada */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Navbar -->
+    <nav class="bg-slate-900 border-b border-slate-800 sticky top-0 z-50 shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center cursor-pointer" onclick="goToHome()">
+                    <!-- Logo SVG -->
+                    <svg class="w-8 h-8 text-amber-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 4v16M17 4v16M3 8h4m10 0h4M3 12h18M3 16h4m10 0h4M4 20h16a1 1 0 001-1V5a1 1 0 00-1-1H4a1 1 0 00-1 1v14a1 1 0 001 1z"></path>
+                    </svg>
+                    <span class="font-bold text-xl tracking-wider text-white">Teatro<span class="text-amber-500">Ticket</span></span>
+                </div>
+                <div>
+                    <button class="text-slate-300 hover:text-white px-3 py-2 text-sm font-medium transition">Iniciar Sesión</button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="flex-grow w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+        <!-- VISTA 1: Cartelera -->
+        <section id="view-cartelera" class="view-section active">
+            <div class="mb-8">
+                <h1 class="text-3xl font-bold text-white mb-2">Cartelera Actual</h1>
+                <p class="text-slate-400">Selecciona una obra para comenzar tu reserva (RF-001, RF-002).</p>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                <!-- Obra 1 -->
+                <div class="bg-slate-800 rounded-xl overflow-hidden shadow-lg border border-slate-700 transition hover:border-amber-500/50 hover:shadow-amber-500/10 group">
+                    <img src="https://placehold.co/600x400/1e293b/f59e0b?text=El+Fantasma+de+la+Opera" alt="El Fantasma de la Opera" class="w-full h-48 object-cover group-hover:scale-105 transition duration-500">
+                    <div class="p-6">
+                        <span class="text-xs font-semibold inline-block py-1 px-2 uppercase rounded-full text-amber-500 bg-amber-500/10 mb-2">Musical</span>
+                        <h2 class="text-xl font-bold mb-2">El Fantasma de la Ópera</h2>
+                        <p class="text-slate-400 text-sm mb-4 line-clamp-3">El clásico musical sobre el misterioso genio musical que habita en las profundidades de la Ópera de París y su obsesión por una joven soprano.</p>
+                        <button onclick="selectPlay('El Fantasma de la Ópera')" class="w-full bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold py-3 px-4 rounded-lg transition duration-200">
+                            Comprar Entradas
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Obra 2 -->
+                <div class="bg-slate-800 rounded-xl overflow-hidden shadow-lg border border-slate-700 transition hover:border-amber-500/50 hover:shadow-amber-500/10 group">
+                    <img src="https://placehold.co/600x400/1e293b/38bdf8?text=Hamlet" alt="Hamlet" class="w-full h-48 object-cover group-hover:scale-105 transition duration-500">
+                    <div class="p-6">
+                        <span class="text-xs font-semibold inline-block py-1 px-2 uppercase rounded-full text-sky-500 bg-sky-500/10 mb-2">Tragedia Clásica</span>
+                        <h2 class="text-xl font-bold mb-2">Hamlet</h2>
+                        <p class="text-slate-400 text-sm mb-4 line-clamp-3">La obra maestra de William Shakespeare que explora la locura, la traición y la venganza en el reino de Dinamarca.</p>
+                        <button onclick="selectPlay('Hamlet')" class="w-full bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold py-3 px-4 rounded-lg transition duration-200">
+                            Comprar Entradas
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Obra 3 -->
+                <div class="bg-slate-800 rounded-xl overflow-hidden shadow-lg border border-slate-700 transition hover:border-amber-500/50 hover:shadow-amber-500/10 group">
+                    <img src="https://placehold.co/600x400/1e293b/10b981?text=Toc+Toc" alt="Toc Toc" class="w-full h-48 object-cover group-hover:scale-105 transition duration-500">
+                    <div class="p-6">
+                        <span class="text-xs font-semibold inline-block py-1 px-2 uppercase rounded-full text-emerald-500 bg-emerald-500/10 mb-2">Comedia</span>
+                        <h2 class="text-xl font-bold mb-2">Toc Toc</h2>
+                        <p class="text-slate-400 text-sm mb-4 line-clamp-3">Seis pacientes con Trastorno Obsesivo Compulsivo se encuentran en la sala de espera de un famoso psiquiatra que se retrasa.</p>
+                        <button onclick="selectPlay('Toc Toc')" class="w-full bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold py-3 px-4 rounded-lg transition duration-200">
+                            Comprar Entradas
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- VISTA 2: Selección de Función (Teatro y Fecha) -->
+        <section id="view-funcion" class="view-section">
+            <button onclick="goToHome()" class="flex items-center text-slate-400 hover:text-amber-500 mb-6 transition">
+                <svg class="w-5 h-5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+                Volver a la cartelera
+            </button>
+            
+            <div class="bg-slate-800 rounded-2xl p-6 md:p-10 border border-slate-700 max-w-3xl mx-auto">
+                <h2 class="text-2xl font-bold mb-2 text-amber-500" id="selected-play-title">Título de la Obra</h2>
+                <p class="text-slate-400 mb-8 pb-4 border-b border-slate-700">Selecciona el recinto, fecha y hora de la función (RF-003, RF-004).</p>
+
+                <div class="space-y-6">
+                    <!-- Selección de Teatro -->
+                    <div>
+                        <label class="block text-sm font-medium text-slate-300 mb-2">1. Seleccionar Teatro</label>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <label class="cursor-pointer">
+                                <input type="radio" name="teatro" value="Teatro Municipal" class="peer sr-only" checked>
+                                <div class="p-4 rounded-xl border border-slate-600 bg-slate-700/50 hover:bg-slate-700 peer-checked:border-amber-500 peer-checked:bg-amber-500/10 transition">
+                                    <div class="font-bold text-white">Teatro Municipal</div>
+                                    <div class="text-sm text-slate-400">Centro de la Ciudad</div>
+                                </div>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="teatro" value="Sala Principal" class="peer sr-only">
+                                <div class="p-4 rounded-xl border border-slate-600 bg-slate-700/50 hover:bg-slate-700 peer-checked:border-amber-500 peer-checked:bg-amber-500/10 transition">
+                                    <div class="font-bold text-white">Sala de las Artes</div>
+                                    <div class="text-sm text-slate-400">Providencia</div>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Selección de Fecha -->
+                    <div>
+                        <label class="block text-sm font-medium text-slate-300 mb-2">2. Seleccionar Fecha</label>
+                        <input type="date" id="input-fecha" class="w-full bg-slate-700 border border-slate-600 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition">
+                    </div>
+
+                    <!-- Selección de Hora -->
+                    <div>
+                        <label class="block text-sm font-medium text-slate-300 mb-2">3. Seleccionar Hora</label>
+                        <div class="flex gap-4">
+                            <label class="cursor-pointer flex-1">
+                                <input type="radio" name="hora" value="19:00" class="peer sr-only" checked>
+                                <div class="text-center p-3 rounded-lg border border-slate-600 bg-slate-700/50 hover:bg-slate-700 peer-checked:border-amber-500 peer-checked:bg-amber-500/10 peer-checked:text-amber-500 font-semibold transition">
+                                    19:00 hrs
+                                </div>
+                            </label>
+                            <label class="cursor-pointer flex-1">
+                                <input type="radio" name="hora" value="21:30" class="peer sr-only">
+                                <div class="text-center p-3 rounded-lg border border-slate-600 bg-slate-700/50 hover:bg-slate-700 peer-checked:border-amber-500 peer-checked:bg-amber-500/10 peer-checked:text-amber-500 font-semibold transition">
+                                    21:30 hrs
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-10 pt-6 border-t border-slate-700 flex justify-end">
+                    <button onclick="goToSeatMap()" class="bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold py-3 px-8 rounded-lg shadow-lg hover:shadow-amber-500/20 transition duration-200 flex items-center">
+                        Continuar a Selección de Asientos
+                        <svg class="w-5 h-5 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- VISTA 3: Mapa de Asientos -->
+        <section id="view-asientos" class="view-section">
+            <button onclick="showView('view-funcion')" class="flex items-center text-slate-400 hover:text-amber-500 mb-6 transition">
+                <svg class="w-5 h-5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+                Volver a detalles de función
+            </button>
+
+            <div class="flex flex-col lg:flex-row gap-8">
+                <!-- Mapa -->
+                <div class="flex-grow bg-slate-800 p-6 md:p-8 rounded-2xl border border-slate-700 shadow-xl overflow-x-auto">
+                    <div class="text-center mb-10 min-w-[500px]">
+                        <div class="stage-curve w-3/4 mx-auto flex items-center justify-center text-slate-900 font-bold tracking-widest uppercase">
+                            Escenario
+                        </div>
+                    </div>
+
+                    <!-- Contenedor del Grid de Asientos generado por JS -->
+                    <div class="flex justify-center min-w-[500px]">
+                        <div id="seat-grid" class="inline-grid gap-3">
+                            <!-- Los asientos se inyectan aquí -->
+                        </div>
+                    </div>
+
+                    <!-- Leyenda -->
+                    <div class="flex justify-center items-center gap-6 mt-12 pt-6 border-t border-slate-700">
+                        <div class="flex items-center gap-2">
+                            <div class="w-5 h-5 rounded bg-slate-700 border border-slate-500"></div>
+                            <span class="text-sm text-slate-300">Disponible</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <div class="w-5 h-5 rounded bg-amber-500 border border-amber-600 shadow-[0_0_8px_rgba(245,158,11,0.5)]"></div>
+                            <span class="text-sm text-slate-300">Seleccionado</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <div class="w-5 h-5 rounded bg-slate-800 border border-slate-900 text-slate-600 flex items-center justify-center text-[10px]">X</div>
+                            <span class="text-sm text-slate-300">Ocupado</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Resumen Lateral -->
+                <div class="lg:w-80 flex-shrink-0">
+                    <div class="bg-slate-800 rounded-2xl p-6 border border-slate-700 sticky top-24">
+                        <h3 class="font-bold text-lg mb-4 text-white">Resumen de Selección</h3>
+                        
+                        <div class="space-y-3 mb-6 text-sm">
+                            <div class="flex justify-between">
+                                <span class="text-slate-400">Obra:</span>
+                                <span class="font-medium text-right" id="summary-play">-</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-slate-400">Fecha y Hora:</span>
+                                <span class="font-medium text-right" id="summary-datetime">-</span>
+                            </div>
+                            <div class="flex justify-between border-b border-slate-700 pb-3">
+                                <span class="text-slate-400">Teatro:</span>
+                                <span class="font-medium text-right" id="summary-theater">-</span>
+                            </div>
+                            <div class="pt-2">
+                                <span class="text-slate-400 block mb-2">Asientos Seleccionados:</span>
+                                <div id="selected-seats-list" class="flex flex-wrap gap-2 min-h-[32px]">
+                                    <span class="text-slate-500 text-xs italic">Ninguno</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex justify-between items-end mb-6 pt-4 border-t border-slate-700">
+                            <span class="text-slate-400">Total a pagar:</span>
+                            <span class="text-2xl font-bold text-amber-500" id="total-price">$0</span>
+                        </div>
+
+                        <button id="btn-checkout" onclick="goToCheckout()" disabled class="w-full bg-amber-500 hover:bg-amber-600 disabled:bg-slate-700 disabled:text-slate-500 disabled:cursor-not-allowed text-slate-900 font-bold py-3 px-4 rounded-lg transition duration-200">
+                            Ir al Pago
+                        </button>
+                        <p id="seat-error" class="text-red-400 text-xs text-center mt-2 hidden">Debes seleccionar al menos un asiento.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- VISTA 4: Formulario de Pago -->
+        <section id="view-pago" class="view-section">
+            <button onclick="showView('view-asientos')" class="flex items-center text-slate-400 hover:text-amber-500 mb-6 transition">
+                <svg class="w-5 h-5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+                Volver a los asientos
+            </button>
+
+            <div class="max-w-4xl mx-auto">
+                <div class="bg-slate-800 rounded-2xl border border-slate-700 shadow-xl overflow-hidden flex flex-col md:flex-row">
+                    
+                    <!-- Panel Info Compra -->
+                    <div class="md:w-1/3 bg-slate-900/50 p-6 md:p-8 border-b md:border-b-0 md:border-r border-slate-700">
+                        <h3 class="text-xl font-bold text-amber-500 mb-6">Tu Orden</h3>
+                        <div class="space-y-4 text-sm">
+                            <div>
+                                <p class="text-slate-400 text-xs uppercase">Obra</p>
+                                <p class="font-semibold text-white" id="checkout-play"></p>
+                            </div>
+                            <div>
+                                <p class="text-slate-400 text-xs uppercase">Ubicación y Fecha</p>
+                                <p class="text-slate-200" id="checkout-theater-date"></p>
+                            </div>
+                            <div>
+                                <p class="text-slate-400 text-xs uppercase">Localidades (<span id="checkout-seat-count">0</span>)</p>
+                                <p class="text-amber-400 font-medium" id="checkout-seats"></p>
+                            </div>
+                            <div class="pt-4 border-t border-slate-700">
+                                <p class="text-slate-400 text-xs uppercase mb-1">Monto Total</p>
+                                <p class="text-3xl font-bold text-white" id="checkout-total"></p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Formulario -->
+                    <div class="md:w-2/3 p-6 md:p-8">
+                        <h3 class="text-xl font-bold text-white mb-2">Completar Pago</h3>
+                        <p class="text-slate-400 text-sm mb-6 pb-4 border-b border-slate-700">Ingresa tus datos personales y bancarios (RF-010, RF-011).</p>
+                        
+                        <form id="payment-form" onsubmit="processPayment(event)">
+                            <!-- Datos del Cliente -->
+                            <h4 class="font-semibold text-slate-200 mb-3 text-sm">Datos del Titular</h4>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                                <div>
+                                    <label class="block text-xs text-slate-400 mb-1">Nombre Completo</label>
+                                    <input type="text" required class="w-full bg-slate-700 border border-slate-600 rounded p-2.5 text-white focus:border-amber-500 focus:outline-none transition">
+                                </div>
+                                <div>
+                                    <label class="block text-xs text-slate-400 mb-1">Teléfono</label>
+                                    <input type="tel" required class="w-full bg-slate-700 border border-slate-600 rounded p-2.5 text-white focus:border-amber-500 focus:outline-none transition">
+                                </div>
+                                <div class="md:col-span-2">
+                                    <label class="block text-xs text-slate-400 mb-1">Correo Electrónico</label>
+                                    <input type="email" required class="w-full bg-slate-700 border border-slate-600 rounded p-2.5 text-white focus:border-amber-500 focus:outline-none transition">
+                                </div>
+                            </div>
+
+                            <!-- Datos de Pago -->
+                            <h4 class="font-semibold text-slate-200 mb-3 text-sm">Método de Pago (Simulación Veribank)</h4>
+                            <div class="space-y-4 mb-8">
+                                <div>
+                                    <label class="block text-xs text-slate-400 mb-1">Número de Tarjeta</label>
+                                    <div class="relative">
+                                        <input type="text" required pattern="\d{16}" title="16 dígitos numéricos" placeholder="0000 0000 0000 0000" class="w-full bg-slate-700 border border-slate-600 rounded p-2.5 pl-10 text-white focus:border-amber-500 focus:outline-none transition font-mono">
+                                        <svg class="w-5 h-5 absolute left-3 top-3 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path></svg>
+                                    </div>
+                                </div>
+                                <div class="grid grid-cols-2 gap-4">
+                                    <div>
+                                        <label class="block text-xs text-slate-400 mb-1">Vencimiento (MM/AA)</label>
+                                        <input type="text" required placeholder="12/25" class="w-full bg-slate-700 border border-slate-600 rounded p-2.5 text-white focus:border-amber-500 focus:outline-none transition text-center">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs text-slate-400 mb-1">CVV</label>
+                                        <input type="password" required maxlength="3" placeholder="***" class="w-full bg-slate-700 border border-slate-600 rounded p-2.5 text-white focus:border-amber-500 focus:outline-none transition text-center">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Botón Submit -->
+                            <button type="submit" id="btn-submit-payment" class="w-full bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold py-4 rounded-lg shadow-lg hover:shadow-amber-500/20 transition duration-200 flex justify-center items-center">
+                                <span>Pagar y Generar Ticket</span>
+                                <svg class="w-5 h-5 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- VISTA 5: Ticket (Éxito) -->
+        <section id="view-ticket" class="view-section">
+            <div class="max-w-2xl mx-auto mt-10">
+                <div class="bg-emerald-500/10 border border-emerald-500/30 rounded-t-2xl p-6 text-center">
+                    <div class="w-16 h-16 bg-emerald-500 rounded-full flex items-center justify-center mx-auto mb-4 shadow-[0_0_20px_rgba(16,185,129,0.4)]">
+                        <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
+                    </div>
+                    <h2 class="text-2xl font-bold text-emerald-400 mb-1">¡Pago Aprobado!</h2>
+                    <p class="text-slate-300">Tu reserva se ha completado con éxito (RF-014).</p>
+                </div>
+                
+                <!-- Ticket Visual -->
+                <div class="bg-white rounded-b-2xl shadow-2xl relative overflow-hidden text-slate-900">
+                    <!-- Dientes de ticket superior e inferior -->
+                    <div class="absolute top-0 left-0 right-0 flex justify-between px-2 -mt-2">
+                         <!-- Simulando borde rasgado con radial-gradient en CSS normal, pero aquí usamos circles -->
+                    </div>
+                    
+                    <div class="p-8 border-b-2 border-dashed border-slate-300 flex flex-col md:flex-row justify-between items-center gap-6">
+                        <div class="flex-grow">
+                            <p class="text-slate-500 text-sm font-bold uppercase tracking-wider mb-1">Entrada Oficial</p>
+                            <h3 class="text-3xl font-black text-slate-900 mb-2" id="ticket-play">Obra</h3>
+                            <div class="flex items-center text-slate-600 mb-1">
+                                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                                <span id="ticket-theater" class="font-medium">Teatro</span>
+                            </div>
+                            <div class="flex items-center text-slate-600">
+                                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                                <span id="ticket-datetime" class="font-medium">Fecha y Hora</span>
+                            </div>
+                        </div>
+                        
+                        <!-- QR Code Falso -->
+                        <div class="w-32 h-32 bg-slate-100 p-2 rounded-lg flex items-center justify-center border border-slate-200">
+                            <img src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=TicketValidTeatro" alt="QR Code" class="w-full h-full opacity-80">
+                        </div>
+                    </div>
+
+                    <div class="p-8 bg-slate-50 flex justify-between items-center">
+                        <div>
+                            <p class="text-xs text-slate-500 uppercase mb-1">Tus Asientos</p>
+                            <p class="text-xl font-bold text-amber-600" id="ticket-seats">A1, A2</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-xs text-slate-500 uppercase mb-1">ID Transacción</p>
+                            <p class="font-mono text-sm font-bold text-slate-700">#TK-<span id="ticket-id"></span></p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-8 text-center space-x-4">
+                    <button class="bg-slate-700 hover:bg-slate-600 text-white font-medium py-2 px-6 rounded-lg transition duration-200" onclick="window.print()">
+                        Imprimir Ticket
+                    </button>
+                    <button class="text-amber-500 hover:text-amber-400 font-medium py-2 px-6 transition duration-200 underline" onclick="goToHome()">
+                        Volver a la Cartelera
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="bg-slate-900 border-t border-slate-800 py-8 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 text-center text-slate-500 text-sm">
+            <p>&copy; 2026 TeatroTicket. Sistema de Pruebas de Calidad de Software (I-CASE).</p>
+        </div>
+    </footer>
+
+    <!-- Lógica JavaScript -->
+    <script>
+        // Estado Global de la App
+        const state = {
+            play: '',
+            theater: 'Teatro Municipal',
+            date: '',
+            time: '19:00',
+            seats: [], // Arrays de IDs de asientos ej: ['A1', 'A2']
+            pricePerSeat: 15000 // Precio base simluado $15.000 CLP
+        };
+
+        // Configurar fecha mínima de hoy en el input date
+        document.addEventListener('DOMContentLoaded', () => {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('input-fecha').min = today;
+            document.getElementById('input-fecha').value = today;
+        });
+
+        // Navegación entre vistas
+        function showView(viewId) {
+            document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+            document.getElementById(viewId).classList.add('active');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function goToHome() {
+            // Resetear estado de asientos al volver al inicio
+            state.seats = [];
+            updateSummaryPanel();
+            showView('view-cartelera');
+        }
+
+        // 1. Selección de Obra
+        function selectPlay(playTitle) {
+            state.play = playTitle;
+            document.getElementById('selected-play-title').innerText = playTitle;
+            showView('view-funcion');
+        }
+
+        // 2. Transición a Mapa de Asientos
+        function goToSeatMap() {
+            // Capturar valores de la vista anterior
+            state.theater = document.querySelector('input[name="teatro"]:checked').value;
+            state.date = document.getElementById('input-fecha').value;
+            state.time = document.querySelector('input[name="hora"]:checked').value;
+
+            // Validar fecha
+            if(!state.date) {
+                alert("Por favor selecciona una fecha válida.");
+                return;
+            }
+
+            // Actualizar panel resumen y generar mapa
+            updateSummaryPanel();
+            generateSeatMap();
+            showView('view-asientos');
+        }
+
+        // 3. Generación Lógica del Mapa de Asientos
+        function generateSeatMap() {
+            const container = document.getElementById('seat-grid');
+            container.innerHTML = '';
+            
+            const rows = ['A', 'B', 'C', 'D', 'E', 'F'];
+            const cols = 10;
+            
+            // Configurar grid-cols de Tailwind dinámicamente según columnas
+            container.className = `inline-grid gap-3 grid-cols-${cols}`;
+            container.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+
+            rows.forEach((rowName, rowIndex) => {
+                for(let col = 1; col <= cols; col++) {
+                    const seatId = `${rowName}${col}`;
+                    const seatDiv = document.createElement('div');
+                    
+                    // Simular aleatoriamente asientos ocupados (aprox 30% ocupados)
+                    // Semilla basada en obra y fecha para que sea consistente visualmente
+                    const randomVal = Math.random();
+                    const isOccupied = randomVal < 0.3;
+
+                    seatDiv.innerText = seatId;
+                    seatDiv.id = `seat-${seatId}`;
+
+                    if(isOccupied) {
+                        seatDiv.className = 'seat occupied';
+                        seatDiv.innerText = 'X';
+                    } else {
+                        // Si ya estaba seleccionado en el state (caso de volver atrás y adelante)
+                        if(state.seats.includes(seatId)) {
+                            seatDiv.className = 'seat selected';
+                        } else {
+                            seatDiv.className = 'seat available';
+                        }
+                        
+                        // Evento Clic para seleccionar
+                        seatDiv.onclick = () => toggleSeat(seatId);
+                    }
+
+                    // Espacio central (pasillo)
+                    if (col === 5) {
+                        seatDiv.style.marginRight = '20px';
+                    }
+
+                    container.appendChild(seatDiv);
+                }
+            });
+        }
+
+        // Lógica Selección de Asiento Individual
+        function toggleSeat(seatId) {
+            const el = document.getElementById(`seat-${seatId}`);
+            
+            if(state.seats.includes(seatId)) {
+                // Deseleccionar
+                state.seats = state.seats.filter(id => id !== seatId);
+                el.classList.remove('selected');
+                el.classList.add('available');
+            } else {
+                // Seleccionar
+                // Límite de 6 asientos por compra
+                if(state.seats.length >= 6) {
+                    return; // Podríamos mostrar un mensaje "Máximo 6 asientos"
+                }
+                state.seats.push(seatId);
+                el.classList.remove('available');
+                el.classList.add('selected');
+            }
+            
+            updateSummaryPanel();
+        }
+
+        // Actualizar Panel de Resumen
+        function updateSummaryPanel() {
+            // Textos básicos
+            document.getElementById('summary-play').innerText = state.play;
+            
+            // Formatear fecha
+            const dateObj = new Date(state.date);
+            const dateStr = dateObj.toLocaleDateString('es-ES', { weekday: 'short', day: '2-digit', month: 'short' });
+            document.getElementById('summary-datetime').innerText = `${dateStr}, ${state.time} hrs`;
+            
+            document.getElementById('summary-theater').innerText = state.theater;
+
+            // Lista de asientos
+            const listEl = document.getElementById('selected-seats-list');
+            if(state.seats.length === 0) {
+                listEl.innerHTML = '<span class="text-slate-500 text-xs italic">Ninguno</span>';
+            } else {
+                // Ordenar alfabéticamente A1, A2...
+                const sortedSeats = [...state.seats].sort();
+                listEl.innerHTML = sortedSeats.map(s => 
+                    `<span class="bg-amber-500/20 text-amber-500 border border-amber-500/30 text-xs font-bold px-2 py-1 rounded">${s}</span>`
+                ).join('');
+            }
+
+            // Cálculo Total
+            const total = state.seats.length * state.pricePerSeat;
+            document.getElementById('total-price').innerText = `$${total.toLocaleString('es-CL')}`;
+
+            // Control de Botón Checkout
+            const btnCheckout = document.getElementById('btn-checkout');
+            const errorMsg = document.getElementById('seat-error');
+            
+            if(state.seats.length > 0) {
+                btnCheckout.disabled = false;
+                errorMsg.classList.add('hidden');
+            } else {
+                btnCheckout.disabled = true;
+            }
+        }
+
+        // 4. Ir a Pago
+        function goToCheckout() {
+            if(state.seats.length === 0) {
+                document.getElementById('seat-error').classList.remove('hidden');
+                return;
+            }
+
+            // Poblar info del ticket en el form
+            document.getElementById('checkout-play').innerText = state.play;
+            const dateStr = new Date(state.date).toLocaleDateString('es-ES');
+            document.getElementById('checkout-theater-date').innerText = `${state.theater} • ${dateStr} a las ${state.time}`;
+            document.getElementById('checkout-seat-count').innerText = state.seats.length;
+            document.getElementById('checkout-seats').innerText = [...state.seats].sort().join(', ');
+            
+            const total = state.seats.length * state.pricePerSeat;
+            document.getElementById('checkout-total').innerText = `$${total.toLocaleString('es-CL')}`;
+
+            showView('view-pago');
+        }
+
+        // 5. Procesar Pago y Mostrar Ticket
+        function processPayment(e) {
+            e.preventDefault(); // Evitar recarga real de form
+            
+            const btn = document.getElementById('btn-submit-payment');
+            btn.innerHTML = '<svg class="animate-spin -ml-1 mr-3 h-5 w-5 text-slate-900" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> Procesando en Veribank...';
+            btn.disabled = true;
+
+            // Simular delay de pasarela de pago (2 segundos)
+            setTimeout(() => {
+                generateFinalTicket();
+                showView('view-ticket');
+                
+                // Restaurar botón para futuras compras
+                btn.innerHTML = '<span>Pagar y Generar Ticket</span><svg class="w-5 h-5 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>';
+                btn.disabled = false;
+                document.getElementById('payment-form').reset();
+            }, 2000);
+        }
+
+        // Popular Ticket Final
+        function generateFinalTicket() {
+            document.getElementById('ticket-play').innerText = state.play;
+            document.getElementById('ticket-theater').innerText = state.theater;
+            
+            const dateStr = new Date(state.date).toLocaleDateString('es-ES', { day: '2-digit', month: 'long', year: 'numeric' });
+            document.getElementById('ticket-datetime').innerText = `${dateStr} - ${state.time} hrs`;
+            
+            document.getElementById('ticket-seats').innerText = [...state.seats].sort().join(', ');
+            
+            // Generar ID de transacción aleatorio
+            const txId = Math.random().toString(36).substring(2, 10).toUpperCase();
+            document.getElementById('ticket-id').innerText = txId;
+        }
+
+    </script>
+</body>
+</html>
